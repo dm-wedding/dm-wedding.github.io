@@ -1,0 +1,854 @@
+/* Wedding invitation — styles
+   Sections: tokens · base · controls · hero · pages · invitation · venue · last screen · intro (envelope) · motion */
+
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: only light;  /* no automatic dark theme over the painted paper */
+  --paper: #f3f4ef;          /* page paper: the envelope's (measured on envelope.jpg, with the grain below) */
+  /* The paper's grain, drawn by the browser: soft noise, lit from the upper left, so that it reads as the tooth of
+     cold-pressed watercolour paper (bumps of 3 to 6 px, matched by eye to the envelope's paper), laid over the paper
+     colour as a light shade (it only darkens). The tile repeats without a seam (stitchTiles). */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.24' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='1.3' diffuseConstant='1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='225' elevation='52'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .33 0 0 0 0 .33 0 0 0 0 .27 -.22 0 0 0 .185'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+  --paper-card: #f7f5eb;
+  --paper-field: #fbfaf4;
+  --paper-deep: #e6e3d7;
+  --ink: #3d4a3f;
+  --ink-soft: #5f695f;
+  --line: #d8d5c7;
+  --blush: #e3aaa2;
+  --rose: #b4706a;
+  --sage: #8ea58a;
+  --sage-deep: #567155;
+  --danger: #a2463f;
+
+  --serif: "Cormorant Garamond", "Cormorant", "Playfair Display", Georgia, "Times New Roman", serif;
+  --col: 520px;
+  --pad: clamp(20px, 6vw, 34px);
+  --liner: #bccab8; /* inside of the envelope */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);   /* live: only for what is fixed to the window (.lang, .music) */
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--paper);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* Figures that all stand on the line: Cormorant's own figures rise and fall (7 and 9 hang below it). */
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum";
+}
+
+/* While the envelope is closed the page underneath must not scroll. */
+html.intro-on, html.intro-on body { overflow: hidden; height: 100%; }
+
+/* ---------- Where the page scrolls ----------
+   Everywhere but iPhone Safari's glass mode (html.inner, set in <head>) the page scrolls inside <body> and the
+   document itself stands still. Browsers built into messengers (Telegram above all) and Chrome hide their bars while
+   the document scrolls, and show them again at its end: the window changed height under the guest's finger, and
+   the pages were re-aligned each time (on the last page, again and again). With the document still, their bars stay
+   put and the window keeps its size. Safari's glass mode needs the document to scroll: its bars are drawn over it. */
+html.inner, html.inner body { height: 100%; overflow: hidden; }
+html.inner { overscroll-behavior: none; }
+html.inner body { overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch; }   /* none: no blank strip past either end */
+html.inner.intro-on body { overflow: hidden; }
+/* where the document scrolls (computers): no rubber-band past either end either */
+html:not(.inner) { overscroll-behavior-y: none; }
+/* Chrome's engine (Android) would promote a <body> that fills the screen to the document's own scroller (and hide
+   its bar again); an ancestor with a clip stops that. */
+html.inner.blink { clip-path: inset(0); }
+@media print { html.inner, html.inner body { height: auto; overflow: visible; } }
+
+img { display: block; max-width: 100%; }
+p, h1, h2 { margin: 0; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); -webkit-clip-path: inset(50%); clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible { outline: 2px solid var(--sage-deep); outline-offset: 3px; }
+
+#page {
+  position: relative;
+  max-width: var(--col);
+  margin: 0 auto;
+  background: var(--grain) var(--paper);
+  /* clip, not hidden: a box with overflow hidden is a scroller of its own, and the scroll-linked motion of
+     the pages inside would watch that box (which never scrolls) instead of the document */
+  overflow: hidden;
+  overflow: clip;
+  box-shadow: 0 0 60px rgba(60, 60, 40, .1);
+}
+
+/* ---------- Fixed controls ---------- */
+.lang, .music {
+  position: fixed;
+  z-index: 40;
+  transition: opacity .6s .25s;
+}
+html.intro-on .lang, html.intro-on .music { opacity: 0; pointer-events: none; transition: none; }
+
+/* The language switch sits at the bottom: messenger in-app browsers (Telegram on iPhone)
+   draw their own bar over the top of the page. */
+.lang {
+  bottom: calc(var(--safe-b) + 16px);
+  left: max(14px, calc((100vw - var(--col)) / 2 + 14px));
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(246, 247, 242, .88);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(110, 115, 90, .2);
+  box-shadow: 0 6px 16px -8px rgba(60, 60, 40, .4);
+}
+.lang button {
+  min-width: 46px;
+  height: 42px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .25s, color .25s;
+}
+.lang button.is-on { background: var(--sage-deep); color: #fbfaf4; }
+/* On the narrowest phones the switch stays clear of the scroll hint in the middle (its left tip is at x 150). */
+@media (max-width: 339px) { .lang { left: 8px; } .lang button { min-width: 42px; padding: 0 6px; } }
+
+.music {
+  bottom: calc(var(--safe-b) + 14px);
+  right: max(14px, calc((100vw - var(--col)) / 2 + 14px));
+  width: 48px; height: 48px;
+  display: grid; place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(110, 115, 90, .2);
+  background: rgba(247, 245, 235, .9);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 16px -8px rgba(60, 60, 40, .45);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.music[hidden] { display: none; }
+.music svg { width: 24px; height: 24px; fill: none; stroke: var(--sage-deep); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.music .music__on { display: none; }
+.music[aria-pressed="true"] .music__on { display: block; }
+.music[aria-pressed="true"] .music__off { display: none; }
+
+/* ---------- Hero (first screen) ----------
+   Laid out as the painted card it comes out of the envelope as: cherry branches in the upper corners, the names
+   in the middle, the garden with the hills along the bottom. Both pictures are lifted off their paper
+   (tools/cutout.html, transparent WebP with PNG for old browsers), so they lie on the page's own paper with no
+   edge and no fade. The branches run off both sides of the screen. The garden is a painted panel: its sides lie
+   just beyond the screen (the panel is 717 of the picture's 736 pixels, 9 from its left), and its own painted
+   lower edge is the foot of the first screen. Sizes in % are of the page's width: the pictures keep their
+   proportions, so their heights are fixed shares of it. */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: calc(var(--vh-s, 1svh) * 100);
+  /* The words stay below the blossoms (27% of the width) and above the hills (54%: the garden is 77.9% of the
+     width tall, its upper 30% is sky), with a strip of 44 px between them for the scroll hint. On short screens
+     the strip goes first, then the words come down over the hills rather than push the garden off the screen
+     (the block of words is about 76% of the screen's width tall, 350 px at the most). */
+  padding: 27% 0 calc(54% + 44px);
+  padding-bottom: clamp(36%, calc(var(--vh-s, 1vh) * 100 - 27% - min(352px, 76vw)), calc(54% + 44px));
+  text-align: center;
+  transform-origin: 50% 35%;
+}
+
+.hero__art {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hero__art--top { top: 0; left: 0; width: 100%; }
+.hero__art--bottom { bottom: 0; left: -1.255%; width: 102.65%; }
+
+/* Where each screen rests, for snapping (see Page by page); with glass bars it is scrolled down by the clock strip. */
+.hero__snap, .page__snap { position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
+/* The foot of the last screen: a resting point only while that screen is taller than the window (app.js, initEnds). */
+.page__foot { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; pointer-events: none; }
+
+.hero__text {
+  position: relative;
+  z-index: 1;
+  padding: 0 var(--pad);
+}
+
+.eyebrow {
+  max-width: 17em;
+  margin: 0 auto;
+  color: var(--ink-soft);
+  font-size: clamp(14px, 4.1vw, 17px);
+  font-weight: 600;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  padding-left: .16em;
+  text-transform: uppercase;
+}
+
+.names {
+  margin: .4em 0 .26em;
+  color: var(--ink);
+  font-size: clamp(46px, 14.4vw, 70px);
+  font-weight: 500;
+  line-height: .98;
+  letter-spacing: .005em;
+}
+.names > span { display: block; }
+.names__amp {
+  margin: .1em 0 .16em;
+  color: var(--rose);
+  font-size: .5em;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.hero__date {
+  color: var(--rose);
+  font-size: clamp(21px, 6.1vw, 27px);
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+.hero__place {
+  margin-top: .15em;
+  color: var(--ink-soft);
+  font-size: clamp(17px, 4.9vw, 21px);
+  font-style: italic;
+}
+
+/* Three chevrons, one under another, lighting up in turn from the top: the page goes on below. A soft paper
+   glow keeps them readable over the painted garden. */
+.hero__scroll {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-b-s, var(--safe-b)) + 12px);
+  width: 28px; height: 40px;
+  margin-left: -14px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(251, 250, 244, .95)) drop-shadow(0 0 6px rgba(251, 250, 244, .8));
+}
+.hero__scroll i {
+  position: absolute;
+  left: 50%;
+  width: 14px; height: 14px;
+  margin-left: -7px;
+  border-right: 2px solid var(--sage-deep);
+  border-bottom: 2px solid var(--sage-deep);
+  transform: rotate(45deg);
+  opacity: .25;
+  animation: chevron 2.4s cubic-bezier(.45, .05, .55, .95) infinite;
+  will-change: opacity, transform;
+}
+.hero__scroll i:nth-child(1) { top: 0; }
+.hero__scroll i:nth-child(2) { top: 10px; animation-delay: .3s; }
+.hero__scroll i:nth-child(3) { top: 20px; animation-delay: .6s; }
+@keyframes chevron {
+  0%, 100% { opacity: .25; transform: translateY(-2px) rotate(45deg); }
+  40% { opacity: 1; transform: translateY(2px) rotate(45deg); }
+}
+
+/* ---------- Pages ----------
+   After the first screen the invitation is a row of full-screen pages with one thought on each. They share
+   one sheet of paper: each painted thing is whole, with its own outline, and lies within its page, and the words
+   of a page come in softly as it arrives (see Motion). */
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: calc(var(--vh-s, 1svh) * 100);
+  padding: clamp(34px, calc(var(--vh-s, 1vh) * 7), 64px) var(--pad);
+  text-align: center;
+}
+.page__body { position: relative; z-index: 1; width: 100%; max-width: 400px; margin: 0 auto; }
+
+.label {
+  color: var(--sage-deep);
+  font-size: clamp(14px, 3.9vw, 16px);
+  font-weight: 600;
+  letter-spacing: .16em;
+  line-height: 1.4;
+  padding-left: .16em;
+  text-transform: uppercase;
+}
+
+.sprig {
+  display: block;
+  width: 120px; height: 28px;
+  margin: 0 auto 16px;
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- The invitation, in the family's name ----------
+   Plain paper at the top, under the ornament; in the lower right corner a bouquet: the lower right corner of the
+   painted wreath, cut out of it along the gaps between its sprays (tools/cutout.html), so it ends in its own buds
+   and leaves on every side. Its right arm runs off the screen, as the wreath's side did. The words are sized by
+   the height of the page so that they fit one screen (18 px at the least), and stand in the upper part of the
+   page: below them a fifth of the page is kept for the bouquet. */
+.invite { min-height: 100vh; min-height: 100svh; min-height: calc(var(--vh-s, 1svh) * 100); padding-left: 0; padding-right: 0; padding-bottom: clamp(120px, calc(var(--vh-s, 1vh) * 22), 240px); }
+/* It slides over the first screen's garden as a sheet of paper over a card (see Motion): it has a paper of its own,
+   and a soft shadow along its upper edge, there only while it moves. */
+.invite { background: var(--grain) var(--paper); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }   /* the lit edge of the sheet */
+.invite::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: -26px;
+  height: 26px;
+  background: linear-gradient(to top, rgba(44, 50, 36, .3), rgba(44, 50, 36, .1) 40%, rgba(44, 50, 36, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+.invite__bouquet {
+  position: absolute;
+  right: -13.5%;
+  bottom: 22px;
+  width: 66%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.invite .page__body {
+  width: calc(100% - 2 * var(--pad));
+  max-width: 25em;
+  font-size: clamp(18px, min(2.8vh, 5.6vw), 23px);
+  font-size: clamp(18px, min(2.8svh, 5.6vw), 23px);
+  font-size: clamp(18px, min(calc(var(--vh-s, 1svh) * 2.8), 5.6vw), 23px);
+}
+.invite .label { max-width: 16.5em; margin: 0 auto; font-size: max(14px, .74em); text-wrap: balance; }
+.invite__text { margin-top: 1.05em; font-size: 1.06em; line-height: 1.4; text-wrap: balance; }
+.invite__names {
+  display: block;
+  margin: .2em 0 .14em;
+  color: var(--rose);
+  font-size: 1.34em;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.12;
+}
+.invite__sign { margin-top: 1.1em; line-height: 1.25; }
+.invite__sign > span { display: block; }
+.invite__sign > span:first-child { color: var(--ink-soft); font-size: .92em; font-style: italic; }
+.invite__family { margin-top: .12em; font-size: 1.14em; font-weight: 600; letter-spacing: .01em; }
+
+/* ---------- Venue ----------
+   Fits one screen: less paper above, and below the buttons room for the language switch, which sits over the
+   lower left corner of every page. */
+.venue { padding-top: clamp(28px, calc(var(--vh-s, 1vh) * 5.5), 56px); padding-bottom: calc(var(--safe-b-s, var(--safe-b)) + 76px); }
+.venue__date { margin-top: .4em; font-size: clamp(28px, 8.2vw, 38px); line-height: 1.12; }
+.venue__time { margin-top: .12em; color: var(--rose); font-size: clamp(19px, 5.5vw, 23px); font-weight: 600; letter-spacing: .02em; }
+.venue__name { margin-top: .55em; font-size: clamp(22px, 6.3vw, 27px); font-weight: 600; line-height: 1.2; }
+.venue__landmark { max-width: 20em; margin: .5em auto 0; color: var(--ink-soft); font-size: clamp(16px, 4.5vw, 18px); line-height: 1.35; text-wrap: balance; }
+
+.map {
+  position: relative;
+  width: 100%;
+  margin: 16px auto 0;
+  aspect-ratio: 12 / 5;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--paper-deep);
+  box-shadow: 0 16px 30px -20px rgba(70, 60, 40, .45);
+}
+/* Google's map is drawn larger than the box and cut down to its middle: its place card (upper left, up to
+   about 160 px tall), buttons and the line of links along the bottom all lie in the cut-away margin; the
+   margins above and below are equal, so the venue's pin stays in the middle of the box. Its credit is kept,
+   small, as Google's terms require (.map__credit). The map only shows the way; it takes no taps. */
+.map__frame {
+  position: absolute;
+  top: -170px; left: -90px;
+  width: calc(100% + 180px); height: calc(100% + 340px);
+  border: 0;
+  pointer-events: none;
+}
+.map__credit { opacity: 0; transition: opacity .6s ease .3s; }
+.map.is-loaded .map__credit { opacity: 1; }
+.map__credit {
+  position: absolute;
+  right: 8px; bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(247, 245, 235, .78);
+  color: rgba(61, 74, 63, .62);
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 10px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.btns { display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 400px; margin: 12px auto 0; }
+/* The two map buttons weigh the same: both light, each with its service's own icon. */
+.btn.btn--map {
+  gap: .4em;
+  min-height: 46px;
+  padding: .4em .5em;
+  border-color: var(--line);
+  background: var(--paper-field);
+  color: var(--ink);
+  font-size: 18px;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px -10px rgba(60, 60, 40, .5);
+}
+.btn__icon { flex: none; width: 22px; height: 22px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: .45em 1.2em;
+  border: 1px solid var(--sage-deep);
+  border-radius: 999px;
+  background: var(--sage-deep);
+  color: #fbfaf4;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .15s, background .2s, opacity .2s;
+}
+.btn:active { transform: scale(.98); }
+.btn[disabled] { opacity: .6; cursor: default; }
+.btn--ghost { background: transparent; color: var(--sage-deep); }
+
+/* ---------- Last screen: closing words, a small countdown, the garden ---------- */
+.closing { justify-content: flex-start; padding: 0; overflow: hidden; overflow: clip; }
+.closing .page__body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: none;
+  padding: clamp(24px, calc(var(--vh-s, 1vh) * 4.5), 64px) var(--pad) 10px;
+}
+/* The closing words are the page's heading now (the names are on the first screen and the invitation). */
+.closing__line { color: var(--ink-soft); font-size: clamp(26px, 8vw, 35px); font-style: italic; line-height: 1.2; }
+/* The garden of the first screen again, whole, ending the invitation: it stands on the very foot of the page (its
+   painted lower edge is the edge of the screen, as on the first screen).
+   (height: auto matters: without it the picture keeps the height from its HTML attribute and gets squeezed.) */
+.closing__art {
+  flex: none;
+  width: 102.65%;
+  max-width: none;
+  height: auto;
+  margin: 0 0 0 -1.255%;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The countdown: one row. */
+.count { margin-top: clamp(28px, calc(var(--vh-s, 1vh) * 6.5), 52px); }
+.count[hidden] { display: none; }
+.count .label { color: var(--ink-soft); font-size: clamp(12.5px, 3.5vw, 15px); letter-spacing: .14em; padding-left: .14em; }
+.count__nums { display: flex; justify-content: center; align-items: flex-start; gap: clamp(12px, 4.4vw, 22px); margin-top: 12px; }
+.count__row { display: flex; gap: clamp(12px, 4.4vw, 22px); }
+.count__days, .count__row p { display: flex; flex-direction: column; align-items: center; min-width: 3em; }
+/* every column as wide as the longest unit word (Russian «секунды»), so that the row never shifts */
+.count__unit { min-width: 5.6em; text-align: center; }
+@media (max-width: 340px) { .count__unit { min-width: 5.2em; } }   /* the narrowest phones: the row still fits */
+.count__days[hidden], .count__row[hidden] { display: none; }
+.count__num {
+  color: var(--rose);
+  font-size: clamp(30px, 9.4vw, 41px);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum", "tnum";
+  line-height: 1;
+}
+.count__unit {
+  margin-top: .4em;
+  color: var(--ink-soft);
+  font-size: clamp(11px, 3.1vw, 13.5px);
+  font-weight: 600;
+  letter-spacing: .1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.count__done { margin-top: .5em; color: var(--rose); font-size: clamp(26px, 8vw, 35px); font-style: italic; line-height: 1.2; }
+.count__done[hidden] { display: none; }
+
+/* Short centred texts break into lines of even length: never one word alone on the last line. */
+.eyebrow, .label, .closing__line, .count__done { text-wrap: balance; }
+
+
+/* ---------- Intro: the envelope ---------- */
+.intro {
+  display: none;
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 60;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.intro-on .intro { display: block; }
+
+.intro__bg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--paper-deep); }
+
+/* Everything that belongs to the envelope. Hidden until its pictures are ready, so the card inside
+   is never seen before the envelope. It is nudged as one piece when the ribbon is pulled. */
+.intro__world { position: absolute; top: 0; right: 0; bottom: 0; left: 0; visibility: hidden; will-change: transform; }
+.intro.is-ready .intro__world { visibility: visible; }
+
+/* The stage keeps the proportions of the artwork and covers the screen; JS sets --sw / --sh exactly. */
+.stage-wrap {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: var(--sw, max(100vw, 55.81vh));
+  height: var(--sh, max(179.17vw, 100vh));
+  transform: translate(-50%, -50%);
+}
+/* Two stages move together as one envelope: the back (lining, open flap) and the front (pocket).
+   The invitation card lies between them, so it can be drawn out of the pocket. */
+.stage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; will-change: transform; }
+/* On wide screens the envelope lies on a table: give it a shadow there. */
+.stage--back { box-shadow: 0 2px 6px rgba(40, 45, 35, .25), 0 22px 54px -14px rgba(40, 45, 35, .5); }
+
+/* The card is a copy of the first screen. It starts smaller and lower, tucked into the envelope,
+   and ends exactly on top of the real first screen, so removing the intro changes nothing on screen. */
+.intro__card {
+  position: absolute;
+  top: 0; bottom: 0; left: 0; right: 0;
+  width: min(100%, var(--col));
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--grain) var(--paper);
+  box-shadow: 0 2px 6px rgba(40, 50, 40, .22), 0 22px 44px -14px rgba(40, 50, 40, .5);
+  transform: translateY(9%) scale(var(--card-s, .8)); /* --card-s is set by the script so the card fits inside the envelope */
+  transform-origin: 50% 50%;
+  will-change: transform;
+  pointer-events: none;
+}
+/* On the card the text is already printed: no entrance animation there. */
+.intro__card .rise { opacity: 1 !important; transform: none !important; transition: none !important; }
+.intro__card .hero__scroll { display: none; }
+
+.liner, .pocket-in, .pocket, .flat__flap, .flat__ribbon {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+/* Inside of the envelope, seen through the opening once the flap lifts. */
+/* A plain lining: one colour, no pattern. */
+.liner { background: var(--liner); }
+.liner::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: linear-gradient(180deg, rgba(48, 58, 46, .08) 0%, rgba(48, 58, 46, .16) 28%, rgba(48, 58, 46, .36) 58%);
+}
+
+/* The open flap, lying back above the envelope. It comes into view when the envelope is left behind.
+   Its outline is the flap of the artwork, mirrored at the fold. */
+.flap-open {
+  position: absolute;
+  left: 0; right: 0; bottom: 100%;
+  height: 58.55%;
+  margin-bottom: -1px;
+  background: var(--liner);
+  -webkit-clip-path: polygon(0 100%, 100% 100%, 100% 78.65%, 50.13% 0, 0 79.52%);
+  clip-path: polygon(0 100%, 100% 100%, 100% 78.65%, 50.13% 0, 0 79.52%);
+}
+.flap-open::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: linear-gradient(0deg, rgba(48, 58, 46, .34), rgba(48, 58, 46, .08) 26%, rgba(255, 255, 255, .05));
+}
+
+/* Flap outline, measured on the artwork (768 x 1376): (0,165), tip (385,805.6), (768,172). */
+/* envelope.jpg has no flap shadow on the pocket (the WebGL drawing adds it while the flap is closed and lets it
+   go when the flap lifts). The plain envelope without WebGL stays closed, so it gets the shadow back here:
+   pocket-shade.jpg covers picture rows 156-876 (white = no shadow). */
+.intro.is-flat .pocket::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: url("../assets/img/pocket-shade.jpg") 0 23.7805% / 100% 52.3256% no-repeat;
+  mix-blend-mode: multiply;
+}
+/* Inside the open envelope, along the pocket's upper edges, the card and the lining are a little darker, as
+   paper is in a narrow gap (tools/inner-shade.html; picture rows 120-820). It lies under the pocket, so it
+   shows only in the opening, once the flap is up. */
+.pocket-in { background: url("../assets/img/inner-shade.png") 0 17.7515% / 100% 50.8721% no-repeat; }
+.pocket {
+  background-image: url("../assets/img/envelope.jpg");
+  -webkit-clip-path: polygon(0 11.99%, 50.13% 58.55%, 100% 12.5%, 100% 100.5%, 0 100.5%);
+  clip-path: polygon(0 11.99%, 50.13% 58.55%, 100% 12.5%, 100% 100.5%, 0 100.5%);
+}
+
+/* The closed envelope, the ribbon and the flap are drawn on this canvas (js/envelope3d.js).
+   It lies over the pocket and shows the very same picture, so taking it away later changes nothing. */
+.intro__gl {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+.intro.is-gl .intro__gl { visibility: visible; }
+/* Phones that draw the opening a little coarser to keep it smooth get a finer still picture of the closed
+   envelope on top of the canvas; it is taken away with the first moving frame. */
+.intro__still { display: none; }
+.intro.is-gl.has-still .intro__still { display: block; }
+
+/* Where WebGL is not available: a plain picture of the closed envelope, opened with a cross-fade. */
+.flat { display: none; }
+.intro.is-flat .flat { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.flat__flap {
+  background-image: url("../assets/img/envelope.jpg");
+  -webkit-clip-path: polygon(0 0, 100% 0, 100% 12.5%, 50.13% 58.55%, 0 12%);
+  clip-path: polygon(0 0, 100% 0, 100% 12.5%, 50.13% 58.55%, 0 12%);
+}
+/* The tied ribbon with its shadow, saved from the WebGL drawing (tools/lab.html, ribbonPicture). */
+.flat__ribbon { background-image: url("../assets/img/ribbon.png"); }
+
+.intro__tap {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%; height: 100%;
+  margin: 0;
+  padding: 0 16px calc(var(--safe-b) + 10vh);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.intro__tap:disabled { cursor: default; }
+.intro__tap:focus-visible { outline: none; }
+.intro__tap:focus-visible .intro__hint { box-shadow: 0 0 0 3px var(--sage-deep); }
+
+.intro__hint {
+  display: inline-block;
+  padding: .55em 1.3em;
+  border-radius: 999px;
+  /* dark on purpose: it sits on the white ribbon */
+  background: rgba(61, 74, 63, .9);
+  box-shadow: 0 8px 20px -8px rgba(30, 40, 30, .7), inset 0 0 0 1px rgba(255, 255, 255, .22);
+  color: #f7f5eb;
+  font-family: var(--serif);
+  font-size: clamp(14px, 4vw, 17px);
+  font-weight: 600;
+  letter-spacing: .16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .6s, transform .6s;
+}
+.intro.is-ready .intro__hint { opacity: 1; transform: none; animation: hint 2.6s ease-in-out 1.2s infinite; }
+.intro.is-playing .intro__hint { opacity: 0; animation: none; transition: opacity .25s; }
+@keyframes hint { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ---------- Motion ---------- */
+/* Hero text rises in when the envelope has opened. */
+html.js .rise { opacity: 0; transform: translateY(14px); }
+html.js.is-open .rise { opacity: 1; transform: none; transition: opacity 1s var(--ease-out), transform 1s var(--ease-out); }
+html.js.is-open .hero__text .rise:nth-child(1) { transition-delay: .1s; }
+html.js.is-open .hero__text .rise:nth-child(2) { transition-delay: .28s; }
+html.js.is-open .hero__text .rise:nth-child(3) { transition-delay: .5s; }
+html.js.is-open .hero__text .rise:nth-child(4) { transition-delay: .64s; }
+html.js.is-open .hero__scroll.rise { transition-delay: 1.4s; }
+/* After the envelope the card is already on screen with its text: show the real one at once. */
+html.js.is-instant .rise { transition: none !important; }
+
+/* How the pages change. Scrolling is the browser's own: nothing is forced and nothing takes over the swipe.
+   The script puts one class on <html>:
+   .fx-linked  where the browser can tie an animation to the scroll position: each block of words fades in
+               over the lowest fifth of the screen and dissolves at the very top, following the finger;
+   .fx-timed   elsewhere: the blocks of a page come in once, one after another, when the page is reached.
+   No class (less motion asked for, no script): everything is simply there. */
+
+/* Timed: once, on a clock. All blocks in browsers that cannot follow the scroll; in the others only the
+   things a guest handles (.once: the map and its buttons), so scrolling never dims or moves them. */
+html.fx-timed .page__body > *,
+html.fx-linked .page__body > .once { opacity: 0; transform: translate3d(0, 16px, 0); }
+html.fx-timed .page.is-in .page__body > *,
+html.fx-linked .page.is-in .page__body > .once {
+  opacity: 1;
+  transform: none;
+  /* declared on the shown state only, so hiding is instant when the class first lands */
+  transition: opacity .8s var(--ease-out), transform .9s var(--ease-out);
+}
+html.fx-timed .page.is-in .page__body > :nth-child(2) { transition-delay: .06s; }
+html.fx-timed .page.is-in .page__body > :nth-child(3) { transition-delay: .12s; }
+html.fx-timed .page.is-in .page__body > :nth-child(4) { transition-delay: .18s; }
+html.fx-timed .page.is-in .page__body > :nth-child(5) { transition-delay: .24s; }
+html.fx-timed .page.is-in .page__body > :nth-child(6) { transition-delay: .3s; }
+html.fx-timed .page.is-in .page__body > :nth-child(n+7) { transition-delay: .36s; }
+html.fx-timed .invite__bouquet, html.fx-timed .closing__art { opacity: 0; }
+html.fx-timed .page.is-in .invite__bouquet,
+html.fx-timed .page.is-in .closing__art { opacity: 1; transition: opacity 1.3s ease; }
+
+/* Linked: tied to the scroll position and run by the browser. (animation-timeline must follow the shorthand.)
+   A linked block is a direct child of .page__body and stays small: a heading, a line, a paragraph. */
+html.fx-linked .page__body > :not(.once) { animation: fx-soft linear both;  animation-timeline: view(); }
+/* nothing follows the last page: its blocks only come in (on a page taller than the window they leave by scrolling) */
+html.fx-linked .closing .page__body > :not(.once) { animation-name: fx-in; }
+html.fx-linked .invite__bouquet          { animation: fx-art linear both;   animation-timeline: view(); }
+/* (#hero does not match the copy of the first screen inside the envelope: the script removes its id) */
+html.fx-linked #hero .hero__text         { animation: fx-leave linear both; animation-timeline: view(); }
+
+/* Leaving the first screen, its garden goes up at half the speed of the names and branches, as if it lay further
+   off, and the invitation comes up over it like a sheet over a card: the sheet rises faster than the garden, so the
+   garden's painted lower edge is always under it and never crosses the screen. The sheet's shadow shows only while
+   it moves. The range (from where the first screen rests for as long as it takes to go) and the keyframes are
+   written by the script in pixels (app.js, pin()): not every browser takes var() there. */
+html.fx-linked #hero .hero__art--bottom {
+  animation: pin linear both;
+  animation-timeline: scroll(nearest block);
+}
+html.fx-linked .invite { view-timeline: --sheet block; }
+html.fx-linked .invite::before { animation: sheet-shade linear both; animation-timeline: --sheet; animation-range: entry 0% entry 100%; }
+@keyframes sheet-shade { 0% { opacity: 0; } 6%, 86% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 0% = the block's top edge reaches the bottom of the screen; 100% = its bottom edge leaves at the top. */
+@keyframes fx-soft {
+  0%   { opacity: 0; transform: translate3d(0, 18px, 0); }
+  18%  { opacity: 1; transform: translate3d(0, 0, 0); }
+  90%  { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -8px, 0); }
+}
+@keyframes fx-in {
+  0%   { opacity: 0; transform: translate3d(0, 18px, 0); }
+  18%, 100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes fx-art   { 0% { opacity: .3; } 25%, 75% { opacity: 1; } 100% { opacity: .3; } }
+@keyframes fx-leave { 0%, 78% { opacity: 1; transform: translate3d(0, 0, 0); } 100% { opacity: 0; transform: translate3d(0, -10px, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.js .rise { transform: none; }
+  .hero__scroll i, .intro.is-ready .intro__hint { animation: none; }
+  .hero__scroll i { opacity: .8; }
+  /* also when the setting is switched on while the page is open */
+  .page__body > *, .invite__bouquet, .closing__art, #hero .hero__text { animation: none !important; transition: none !important; opacity: 1 !important; }
+  .page__body > *, .invite__bouquet, .closing__art, #hero .hero__text { transform: none !important; }
+  #hero .hero__art--bottom, .invite::before { animation: none !important; transform: none !important; }
+}
+
+/* ---------- Page by page ----------
+   Each page is one screen, and a swipe brings the next one into place: scroll snapping, the browser's own (a
+   flick moves one page, never several), on whatever scrolls (<body> or, in glass mode, the document). The script
+   switches it on once the envelope has gone: html.snap where every page fits the screen, html.snap-soft where one
+   does not (a short phone), so that page can still be read to its end; ?snap=0 leaves the pages free. Each screen
+   snaps by its marker (.hero__snap, .page__snap), which says where it rests. */
+html.snap:not(.inner), html.snap.inner body { scroll-snap-type: y mandatory; }
+html.snap-soft:not(.inner), html.snap-soft.inner body { scroll-snap-type: y proximity; }
+html.snap .hero__snap, html.snap .page__snap, html.snap-soft .hero__snap, html.snap-soft .page__snap { scroll-snap-align: start; }
+html.snap .hero__snap, html.snap .page__snap { scroll-snap-stop: always; }
+html.snap .closing.is-tall .page__foot, html.snap-soft .closing.is-tall .page__foot { scroll-snap-align: end; }
+
+/* Browsers without aspect-ratio: give the map its height another way. */
+@supports not (aspect-ratio: 1 / 1) {
+  .map::before { content: ""; display: block; padding-top: 41.667%; }
+}
+
+/* Wide screens: the invitation is a column of paper on a darker table.
+   (On phones the page fills the screen, and the browser's bars take the page colour: there it is the paper.) */
+@media (min-width: 600px) {
+  html, body { background: var(--paper-deep); }
+}
+
+/* ---------- iPhone Safari with glass bars (version 26 and later) ----------
+   Its bars are see-through: wherever the document reaches, the page shows behind the clock and around the
+   address bar. The script adds .glass to <html>, sets --bleed-t and --bleed-b (how far to reach beyond
+   the viewport above and below) and --first-h (viewport plus both), and keeps the page scrolled down by
+   --bleed-t, so the first --bleed-t pixels of the document lie under the top bar. */
+/* All of it only while the phone is held upright: turned sideways, the page is laid out as on any other phone. */
+@media (orientation: portrait) {
+  /* While the envelope is closed the page is cut off below the first screen, but the document itself must
+     stay scrollable: with scrolling locked on <html> or <body> Safari paints flat strips behind its bars. */
+  html.glass.intro-on, html.glass.intro-on body { overflow: visible; height: auto; }
+  html.glass.intro-on { overscroll-behavior: none; }
+  html.glass.intro-on #page { height: var(--first-h); overflow: hidden; }
+  /* The envelope becomes part of the document (not a fixed layer), as tall as the taller first screen. */
+  html.glass .intro { position: absolute; bottom: auto; height: var(--first-h); }
+  html.glass .intro__tap { padding-bottom: calc(var(--safe-b) + 10vh + var(--bleed-b)); }
+  /* The first screen: the branches begin a little under the clock; the garden reaches the foot of the first
+     screen, so its painted lower edge lies --bleed-spare below the screen and the sheet covers it at once. */
+  html.glass .hero {
+    min-height: var(--first-h);
+    padding-top: calc(27% + var(--bleed-t) - 24px);
+    padding-bottom: calc(54% + 44px + var(--bleed-spare, 8px));
+  }
+  html.glass .hero__art--top { top: calc(var(--bleed-t) - 24px); }
+  html.glass .hero__snap, html.glass .page__snap { top: var(--bleed-t); }
+  html.glass .page__foot { bottom: var(--bleed-b); }
+  html.glass .hero__scroll { bottom: calc(var(--safe-b-s, var(--safe-b)) + 12px + var(--bleed-b)); }
+  /* Every other page is a whole screen too, exactly like the first one: as tall, resting scrolled down by the
+     clock strip (its marker), with its words kept clear of the clock above and the address bar below. So nothing
+     of the page before or after ever shows behind Safari's bars. */
+  html.glass .page {
+    min-height: var(--first-h);
+    padding-top: calc(var(--bleed-t) + clamp(34px, calc(var(--vh-s, 1vh) * 7), 64px));
+    padding-bottom: calc(var(--bleed-b) + clamp(34px, calc(var(--vh-s, 1vh) * 7), 64px));
+  }
+  html.glass .venue {
+    padding-top: calc(var(--bleed-t) + clamp(28px, calc(var(--vh-s, 1vh) * 5.5), 56px));
+    padding-bottom: calc(var(--bleed-b) + 76px);
+  }
+  html.glass .closing { padding: 0; }
+  html.glass .closing .page__body { padding-top: calc(var(--bleed-t) + clamp(24px, calc(var(--vh-s, 1vh) * 4.5), 64px)); }
+  html.glass .invite__bouquet { bottom: calc(var(--bleed-b) - 22px); }
+  html.glass .invite { padding-bottom: calc(var(--bleed-b) + clamp(120px, calc(var(--vh-s, 1vh) * 22), 240px)); }
+  /* No rubber-band past either end (see also app.js, initEnds). */
+  html.glass { overscroll-behavior-y: none; }
+  html.glass .invite .page__body { font-size: clamp(18px, min(2.8lvh, 5.6vw), 23px); }
+}
