@@ -23,7 +23,10 @@
 <script>
   (function () {
     var rest = location.search.replace(/^\?/, '').replace(/(^|&)lang=[^&]*/g, '').replace(/^&/, '');
-    try { sessionStorage.setItem('invite-ref', document.referrer || ''); } catch (e) { /* the visit counter's source */ }
+    try {   // for the visit counter: where the guest came from, and which link this was
+      sessionStorage.setItem('invite-ref', document.referrer || '');
+      sessionStorage.setItem('invite-link', 'uz');
+    } catch (e) { /* storage off */ }
     location.replace(location.pathname.replace(/\/uz\/?(index\.html)?$/, '/') + '?lang=uz' +
       (rest ? '&' + rest : '') + location.hash);
   })();

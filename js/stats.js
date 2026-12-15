@@ -133,7 +133,13 @@
     var root = document.documentElement;
     var st = describe(ua);
     st.k = 'dmw'; st.sid = rnd(16); st.vid = vid; st.n = n;
-    st.link = params.get('lang') || '';
+    // The language link the guest got (/ru/ …). The language page left it for this tab, so a reload after the guest
+    // switched language (which rewrites ?lang in the address) still counts the link that was really used.
+    var link = params.get('lang') || '';
+    if (hostOf(document.referrer).toLowerCase() === host.toLowerCase()) {
+      try { link = window.sessionStorage.getItem('invite-link') || link; } catch (e) { /* storage off */ }
+    }
+    st.link = (D.langs || ['uz', 'ru', 'en']).indexOf(link) !== -1 ? link : '';
     st.lang = root.lang || '';
     st.env = 0; st.page = 1; st.gm = 0; st.ym = 0; st.moff = 0; st.sec = 0;
 
