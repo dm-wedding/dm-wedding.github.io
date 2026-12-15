@@ -11,8 +11,8 @@
 <meta property="og:title" content="Dilmurod & Muslimakhon — wedding invitation">
 <meta property="og:description" content="Saturday, 9 January 2027, 6 pm. Huvaydo Restaurant, Tashkent">
 <meta property="og:locale" content="en_GB">
-<meta property="og:url" content="https://dm-wedding.github.io/en/">
-<meta property="og:image" content="https://dm-wedding.github.io/assets/img/og.jpg">
+<meta property="og:url" content="https://dm-wedding.uz/en/">
+<meta property="og:image" content="https://dm-wedding.uz/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Dilmurod &amp; Muslimaxon, 09.01.2027">
@@ -23,6 +23,7 @@
 <script>
   (function () {
     var rest = location.search.replace(/^\?/, '').replace(/(^|&)lang=[^&]*/g, '').replace(/^&/, '');
+    try { sessionStorage.setItem('invite-ref', document.referrer || ''); } catch (e) { /* the visit counter's source */ }
     location.replace(location.pathname.replace(/\/en\/?(index\.html)?$/, '/') + '?lang=en' +
       (rest ? '&' + rest : '') + location.hash);
   })();

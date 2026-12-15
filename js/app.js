@@ -64,11 +64,13 @@
     return v == null ? lookup(key, D.defaultLang) : v;
   }
 
+  /* The language: the one in the link (/ru/ gives ?lang=ru), else the one this guest chose here before, else Uzbek.
+     The phone's own language is not asked: many phones in Tashkent are set to English or Russian (the couple's
+     wish: the plain address opens in Uzbek). */
   function initialLang() {
     var saved = null;
     try { saved = window.localStorage.getItem('invite-lang'); } catch (e) { /* private mode */ }
-    var browser = (navigator.language || '').slice(0, 2).toLowerCase();
-    var candidates = [params.get('lang'), saved, browser, D.defaultLang];
+    var candidates = [params.get('lang'), saved, D.defaultLang];
     for (var i = 0; i < candidates.length; i++) {
       if (candidates[i] && D.langs.indexOf(candidates[i]) !== -1) return candidates[i];
     }

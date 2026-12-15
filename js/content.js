@@ -23,6 +23,10 @@ window.INVITE = {
      Silence trimmed, 4.5 dB quieter, faded in and out for the loop, AAC 96 kbit/s (afconvert and a Ruby script). */
   music: 'assets/audio/music-canon.m4a',
 
+  /* Visit counter (js/stats.js): the address of the couple's Google Sheet web app, ending in /exec
+     (tools/stats-google-sheet.gs explains how to make it). Empty: nothing is counted. */
+  statsEndpoint: 'https://script.google.com/macros/s/AKfycbzDm9LZy3DHpKJdPYjYoKwu_v1UknrIHZTOdolukhtKY4vl0RW1kBGwjSa7WcIxlEFM/exec',
+
   langs: ['uz', 'ru', 'en'],
   defaultLang: 'uz',
 
